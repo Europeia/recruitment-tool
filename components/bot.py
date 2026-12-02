@@ -9,7 +9,7 @@ from components.errors import LastRecruitmentTooRecent, NotRegistered, NationNot
 from components.ns_client import NSClient
 from components.queue import QueueManager
 from components.session import SessionManager
-from src.db import RecruiterRepository, RecruitmentChannelRepository, ReportRepository
+from src.db import RecruiterRepository, RecruitmentChannelRepository, ReportRepository, WrappedRepository
 
 logger = logging.getLogger("main")
 
@@ -26,6 +26,10 @@ class Bot(commands.Bot):
     @property
     def report_repo(self) -> ReportRepository:
         return self._report_repo
+
+    @property
+    def wrapped_repo(self) -> WrappedRepository:
+        return self._wrapped_repo
 
     @property
     def ns(self) -> NSClient:
@@ -50,6 +54,7 @@ class Bot(commands.Bot):
         self._recruiter_repo = RecruiterRepository(pool)
         self._recruitment_channel_repo = RecruitmentChannelRepository(pool)
         self._report_repo = ReportRepository(pool)
+        self._wrapped_repo = WrappedRepository(pool)
         self._ns = ns
         self._queue_list = ql
         self._session_manager = SessionManager()
@@ -58,7 +63,7 @@ class Bot(commands.Bot):
     async def setup_hook(self):
         self.add_view(self._recruit_view)
 
-        default_cogs = ["base", "recruit", "report", "error_handler", "session"]
+        default_cogs = ["base", "recruit", "report", "error_handler", "session", "wrapped"]
 
         logger.info("loading cogs")
         for cog in default_cogs:
