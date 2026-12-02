@@ -16,6 +16,10 @@ logger = logging.getLogger("main")
 
 class Bot(commands.Bot):
     @property
+    def recruiter_repo(self) -> RecruiterRepository:
+        return self._recruiter_repo
+
+    @property
     def recruitment_channel_repo(self) -> RecruitmentChannelRepository:
         return self._recruitment_channel_repo
 
