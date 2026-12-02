@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Fira Sans"; font-weight: 400; src: url("{{ font_dir }}/FiraSans-Regular.ttf"); }
+  @font-face { font-family: "Fira Sans"; font-weight: 600; src: url("{{ font_dir }}/FiraSans-SemiBold.ttf"); }
+  @font-face { font-family: "Fira Sans"; font-weight: 800; src: url("{{ font_dir }}/FiraSans-ExtraBold.ttf"); }
+
+  :root {
+    --red: #2d0001;
+    --red-mid: #5a0a10;
+    --accent: #9EADC8;
+    --text: #fbecec;
+    --muted: #fbecec9e;
+    --panel: #fbffff0f;
+    --panel-border: #fbffff1a;
+  }
+
+  html, body { margin: 0; background: transparent; }
+
+  #card {
+    width: 1080px; height: 1350px; box-sizing: border-box;
+    padding: 72px 80px 64px;
+    border-radius: 56px;
+    overflow: hidden;
+    position: relative;
+    color: var(--text);
+    font-family: "Fira Sans", sans-serif;
+    background:
+      radial-gradient(700px 600px at 85% 15%, rgba(140, 20, 30, 0.55), transparent 70%),
+      linear-gradient(165deg, var(--red) 0%, var(--red-mid) 55%, var(--red) 100%);
+    display: flex; flex-direction: column;
+  }
+
+  .label {
+    font-size: 26px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent);
+  }
+
+  .header { display: flex; justify-content: space-between; align-items: center; gap: 40px; }
+  .intro { flex: 1; min-width: 0; }
+  .who { font-size: 34px; color: var(--muted); margin-bottom: 28px; overflow-wrap: anywhere; }
+  .who strong { color: var(--text); font-weight: 600; }
+  .archetype { font-size: 76px; font-weight: 800; line-height: 1.02; margin: 14px 0 18px; }
+  .archetype-description { font-size: 28px; line-height: 1.35; color: var(--muted); }
+
+  .avatar {
+    width: 380px; height: 380px; flex-shrink: 0;
+    border-radius: 50%; object-fit: cover;
+    border: 8px solid var(--accent);
+    box-shadow: 0 0 0 14px rgba(95, 224, 208, 0.15), 0 30px 80px rgba(0, 0, 0, 0.45);
+  }
+
+  .hero { margin-top: 44px; }
+  .hero .value { font-size: 172px; font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; }
+  .hero .caption { font-size: 36px; color: var(--muted); margin-top: 8px; }
+
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; margin-top: 44px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 32px; padding: 32px 40px;
+  }
+
+  .days { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .day { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; column-gap: 16px; row-gap: 8px; font-size: 28px; }
+  .day .rank { color: var(--accent); font-weight: 800; }
+  .day .date { font-weight: 600; }
+  .day .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .day .bar { grid-column: 2 / 4; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .day .bar span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+
+  .streak { display: flex; flex-direction: column; }
+  .streak .value { font-size: 140px; font-weight: 800; line-height: 1; margin-top: auto; }
+  .streak .unit { font-size: 40px; font-weight: 600; }
+  .streak .caption { font-size: 28px; color: var(--muted); margin-top: 10px; }
+
+  .footer {
+    margin-top: auto; padding-top: 24px;
+    border-top: 1px solid var(--panel-border);
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .brand { font-size: 38px; font-weight: 800; }
+  .brand span { color: var(--accent); }
+  .footer .nation { font-size: 26px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="card">
+
+  <div class="header">
+    <div class="intro">
+      <div class="who"><strong>{{ name }}</strong>'s {{ year }} in Recruitment</div>
+      <div class="label">Your archetype</div>
+      <div class="archetype">{{ archetype.name }}</div>
+      <div class="archetype-description">{{ archetype.description }}</div>
+    </div>
+    <img class="avatar" src="{{ avatar_url }}" alt="">
+  </div>
+
+  <div class="hero">
+    <div class="value">{{ "{:,}".format(telegrams) }}</div>
+    <div class="caption">telegrams sent</div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="label">Top recruitment days</div>
+      {% set days = top_days[:5] %}
+      {% set peak = days | map(attribute="count") | max if days else 1 %}
+      <ol class="days">
+        {% for d in days %}
+        <li class="day">
+          <span class="rank">{{ loop.index }}</span>
+          <span class="date">{{ d.date }}</span>
+          <span class="count">{{ "{:,}".format(d.count) }}</span>
+          <div class="bar"><span style="width: {{ (d.count / peak * 100) | round(1) }}%"></span></div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <div class="panel streak">
+      <div class="label">Longest streak</div>
+      <div class="value">{{ longest_streak }}</div>
+      <div class="caption"><span> day{{ "" if longest_streak == 1 else "s" }}</span> recruiting in a row</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="brand">Asperta <span>Wrapped</span> {{ year }}</div>
+  </div>
+
+</div>
+</body>
+</html>
