@@ -418,7 +418,7 @@ class RecruitmentCog(commands.Cog):
             f"""**Global**\n```{global_whitelist}```\n**Local**\n```{local_whitelist}```""", ephemeral=True
         )
 
-    admin_command_group = app_commands.Group(name="admin", description="global bot administrator commands")
+    admin_command_group = app_commands.Group(name="admin", description="global bot administrator commands", guild_only=True)
 
     @admin_command_group.command(name="ignore", description="add a region to the global ignore list")
     @app_commands.check(is_global_admin)
@@ -434,7 +434,7 @@ class RecruitmentCog(commands.Cog):
 
         await interaction.response.send_message("all set!", ephemeral=True)
 
-    filter_command_group = app_commands.Group(name="filter", description="commands for managing global puppet filters")
+    filter_command_group = app_commands.Group(name="filter", description="commands for managing global puppet filters", guild_only=True)
 
     @filter_command_group.command(name="add", description="add a global name filter")
     @app_commands.check(is_global_admin)
