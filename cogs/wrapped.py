@@ -254,10 +254,10 @@ class WrappedCog(commands.Cog):
         all_streaks: list[int] | None,
         batch_count: int | None,
     ) -> dict[str, str]:
-        if self._check_spartan_eligibility(recruitment_by_day):
-            return {"name": "The Spartan", "description": _TITLES["The Spartan"]}
-        elif await self._check_sincluda_eligibility(user_id, recruitment_count):
+        if await self._check_sincluda_eligibility(user_id, recruitment_count):
             return {"name": "Literally Sincluda", "description": _TITLES["Literally Sincluda"]}
+        elif self._check_spartan_eligibility(recruitment_by_day):
+            return {"name": "The Spartan", "description": _TITLES["The Spartan"]}
         elif self._check_cheat_day_eligibility(all_streaks):
             return {"name": "Cheat Day Enthusiast", "description": _TITLES["Cheat Day Enthusiast"]}
         elif await self._check_rising_star_eligibility(user_id, recruitment_count):
