@@ -267,7 +267,7 @@ class WrappedCog(commands.Cog):
         elif self._check_one_hit_wonder_eligibility(recruitment_by_day):
             return {"name": "One Hit Wonder", "description": _TITLES["One Hit Wonder"]}
         elif self._check_artisan_eligibility(recruitment_count, batch_count):
-            return {"name": "The Artisan", "description": _TITLES["The The Artisan"]}
+            return {"name": "The Artisan", "description": _TITLES["The Artisan"]}
         elif self._check_batchmaxxer_eligibilty(recruitment_by_day, batch_count):
             return {"name": "The Batchmaxxer", "description": _TITLES["The Batchmaxxer"]}
         elif self._check_hump_day_eligibility(recruitment_by_day):
