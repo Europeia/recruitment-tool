@@ -1,8 +1,11 @@
-import aiomysql
 from datetime import datetime
 from typing import List
 
+import aiomysql
+
+from models import ChannelId
 from models.db import RecruitmentStats, Streak
+
 from .model import DatabaseConnection
 
 
@@ -10,7 +13,7 @@ class ReportRepository(DatabaseConnection):
     def __init__(self, pool: aiomysql.Pool):
         super().__init__(pool)
 
-    async def get_streaks(self, start_time: datetime, end_time: datetime, channel_id: int) -> List[Streak]:
+    async def get_streaks(self, start_time: datetime, end_time: datetime, channel_id: ChannelId) -> List[Streak]:
         if start_time > end_time:
             raise Exception("start time must be before end time")
 
@@ -45,7 +48,7 @@ class ReportRepository(DatabaseConnection):
 
         return response
 
-    async def get_telegrams(self, start_time: datetime, end_time: datetime, channel_id: int) -> List[RecruitmentStats]:
+    async def get_telegrams(self, start_time: datetime, end_time: datetime, channel_id: ChannelId) -> List[RecruitmentStats]:
         if start_time > end_time:
             raise Exception("start time must be before end time")
 

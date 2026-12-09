@@ -1,5 +1,8 @@
 from datetime import datetime
+
 import aiomysql
+
+from models import DiscordId
 
 from .model import DatabaseConnection
 
@@ -12,7 +15,7 @@ class WrappedRepository(DatabaseConnection):
     def _date_bounds(year: int) -> tuple[datetime, datetime]:
         return datetime(year, 1, 1), datetime(year + 1, 1, 1)
 
-    async def get_total_recruitment_days(self, user_id: int, year: int) -> int | None:
+    async def get_total_recruitment_days(self, user_id: DiscordId, year: int) -> int | None:
         """number of days the given user recruited on during the year"""
         row = await self._fetch_one(
             """SELECT COUNT(DISTINCT DATE(telegrams.timestamp))
@@ -26,7 +29,7 @@ class WrappedRepository(DatabaseConnection):
 
         return row[0] or None if row else None
 
-    async def get_total_recruitment_count(self, user_id: int, year: int) -> int | None:
+    async def get_total_recruitment_count(self, user_id: DiscordId, year: int) -> int | None:
         """total nations telegrammed during the year"""
         row = await self._fetch_one(
             """SELECT SUM(telegrams.nationCount)
@@ -66,7 +69,7 @@ class WrappedRepository(DatabaseConnection):
 
         return [row[0] for row in rows] or None
 
-    async def get_recruitment_by_day(self, user_id: int, year: int) -> dict[str, int] | None:
+    async def get_recruitment_by_day(self, user_id: DiscordId, year: int) -> dict[str, int] | None:
         """nations telegrammed per day, keyed by date for days with any activity"""
         rows = await self._fetch_all(
             """SELECT DATE(telegrams.timestamp) AS dt, SUM(telegrams.nationCount)
@@ -82,7 +85,7 @@ class WrappedRepository(DatabaseConnection):
 
         return {dt.isoformat(): int(count) for dt, count in rows} or None
 
-    async def get_total_batch_count(self, user_id: int, year: int) -> int | None:
+    async def get_total_batch_count(self, user_id: DiscordId, year: int) -> int | None:
         """umber of recruitment batches the user sent during the year"""
         row = await self._fetch_one(
             """SELECT COUNT(*)

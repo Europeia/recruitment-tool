@@ -1,5 +1,8 @@
-import aiomysql
 from typing import List, Optional, Tuple
+
+import aiomysql
+
+from models import ChannelId, MessageId, ServerId
 
 from .model import DatabaseConnection
 
@@ -8,12 +11,12 @@ class RecruitmentChannelRepository(DatabaseConnection):
     def __init__(self, pool: aiomysql.Pool):
         super().__init__(pool)
 
-    async def get_all_recruitment_channels(self) -> List[Tuple[int, int]]:
+    async def get_all_recruitment_channels(self) -> List[Tuple[ServerId, ChannelId]]:
         result = await self._fetch_all("""SELECT serverId, channelId FROM recruitment_channels WHERE disabled = FALSE;""")
 
         return [(row[0], row[1]) for row in result]
 
-    async def get_channel_whitelist(self, channel_id: int) -> List[str]:
+    async def get_channel_whitelist(self, channel_id: ChannelId) -> List[str]:
         result = await self._fetch_all(
             """SELECT region
                     FROM exceptions
@@ -25,13 +28,13 @@ class RecruitmentChannelRepository(DatabaseConnection):
 
         return [row[0] for row in result]
 
-    async def add_to_channel_whitelist(self, channel_id: int, region: str):
+    async def add_to_channel_whitelist(self, channel_id: ChannelId, region: str):
         await self._execute(
             """INSERT INTO exceptions (channelId, region) VALUES ((SELECT id FROM recruitment_channels WHERE channelId = %s), %s);""",
             (channel_id, region),
         )
 
-    async def remove_from_channel_whitelist(self, channel_id: int, region: str):
+    async def remove_from_channel_whitelist(self, channel_id: ChannelId, region: str):
         await self._execute(
             """DELETE FROM exceptions WHERE channelId = (SELECT id FROM recruitment_channels WHERE channelId = %s) AND region = %s;""",
             (channel_id, region),
@@ -59,7 +62,7 @@ class RecruitmentChannelRepository(DatabaseConnection):
     async def remove_filter(self, pattern: str):
         await self._execute("DELETE FROM filters WHERE pattern = %s;", (pattern,))
 
-    async def is_registered(self, channel_id: int) -> bool:
+    async def is_registered(self, channel_id: ChannelId) -> bool:
         """check if a channel is registered for recruitment"""
         result = await self._fetch_one("""SELECT disabled FROM recruitment_channels WHERE channelId = %s;""", (channel_id,))
 
@@ -68,7 +71,7 @@ class RecruitmentChannelRepository(DatabaseConnection):
 
         return result[0]
 
-    async def get_recruitment_message_id(self, channel_id: int) -> Optional[int]:
+    async def get_recruitment_message_id(self, channel_id: ChannelId) -> Optional[MessageId]:
         result = await self._fetch_one("""SELECT messageId FROM recruitment_channels WHERE channelId = %s;""", (channel_id,))
 
         if not result:
@@ -76,7 +79,7 @@ class RecruitmentChannelRepository(DatabaseConnection):
 
         return result[0]
 
-    async def update_recruitment_message_id(self, channel_id: int, message_id: int):
+    async def update_recruitment_message_id(self, channel_id: ChannelId, message_id: MessageId):
         await self._execute(
             """UPDATE recruitment_channels rc
                     JOIN recruitment_channels rc2
@@ -87,7 +90,7 @@ class RecruitmentChannelRepository(DatabaseConnection):
             (message_id, channel_id),
         )
 
-    async def register(self, server_id: int, channel_id: int, message_id: int):
+    async def register(self, server_id: ServerId, channel_id: ChannelId, message_id: MessageId):
         """register a channel for recruitment"""
         try:
             await self._execute(
@@ -98,7 +101,7 @@ class RecruitmentChannelRepository(DatabaseConnection):
             # TODO: make into a custom exception
             raise Exception("Channel already registered")
 
-    async def enable(self, channel_id: int) -> Optional[int]:
+    async def enable(self, channel_id: ChannelId) -> Optional[MessageId]:
         """reenable a previosly disabled recruitment channel and return its status embed message id, or None if not actively registered."""
         result = await self._fetch_one(
             """SELECT messageId FROM recruitment_channels WHERE channelId = %s AND disabled = TRUE;""", (channel_id,)
@@ -111,7 +114,7 @@ class RecruitmentChannelRepository(DatabaseConnection):
 
         return result[0]
 
-    async def disable(self, channel_id: int) -> Optional[int]:
+    async def disable(self, channel_id: ChannelId) -> Optional[MessageId]:
         """disable a recruitment channel and return its status embed message id, or None if not actively registered."""
         result = await self._fetch_one(
             """SELECT messageId FROM recruitment_channels WHERE channelId = %s AND disabled = FALSE;""", (channel_id,)
@@ -124,19 +127,19 @@ class RecruitmentChannelRepository(DatabaseConnection):
 
         return result[0]
 
-    async def add_region_to_whitelist(self, channel_id: int, region: str):
+    async def add_region_to_whitelist(self, channel_id: ChannelId, region: str):
         await self._execute(
             """INSERT INTO exceptions (channelId, region) VALUES ((SELECT id FROM recruitment_channels WHERE channelId = %s), %s);""",
             (channel_id, region),
         )
 
-    async def remove_region_from_whitelist(self, channel_id: int, region: str):
+    async def remove_region_from_whitelist(self, channel_id: ChannelId, region: str):
         await self._execute(
             """DELETE FROM exceptions WHERE channelId = (SELECT id FROM recruitment_channels WHERE channelId = %s) AND region = %s;""",
             (channel_id, region),
         )
 
-    async def allow_server_registration(self, server_id: int) -> bool:
+    async def allow_server_registration(self, server_id: ServerId) -> bool:
         """check if a server is allowed to register recruitment channels"""
         result = await self._fetch_one("SELECT id FROM whitelist WHERE serverId = %s;", (server_id,))
 

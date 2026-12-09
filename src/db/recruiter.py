@@ -1,15 +1,18 @@
-import aiomysql
 from datetime import datetime, timezone
 
-from .model import DatabaseConnection
+import aiomysql
+
 from components.recruiter import Recruiter
+from models import ChannelId, DiscordId, UserId
+
+from .model import DatabaseConnection
 
 
 class RecruiterRepository(DatabaseConnection):
     def __init__(self, pool: aiomysql.Pool):
         super().__init__(pool)
 
-    async def is_registered(self, discord_user_id: int) -> bool:
+    async def is_registered(self, discord_user_id: DiscordId) -> bool:
         """check whether the user is registered in any recruitment channel"""
         result = await self._fetch_all(
             """SELECT id 
@@ -24,7 +27,7 @@ class RecruiterRepository(DatabaseConnection):
 
         return len(result) > 0
 
-    async def get_recruiter_id(self, discord_user_id: int, channel_id: int) -> int | None:
+    async def get_recruiter_id(self, discord_user_id: DiscordId, channel_id: ChannelId) -> int | None:
         result = await self._fetch_one(
             """SELECT users.id
                    FROM users
@@ -41,7 +44,7 @@ class RecruiterRepository(DatabaseConnection):
 
         return result[0]
 
-    async def get_recruiter(self, user_id: int, channel_id: int) -> Recruiter | None:
+    async def get_recruiter(self, user_id: DiscordId, channel_id: ChannelId) -> Recruiter | None:
         row = await self._fetch_one(
             """SELECT users.id, nation, recruitTemplate, lastRecruitmentAt, foundedTime
                    FROM users
@@ -66,7 +69,9 @@ class RecruiterRepository(DatabaseConnection):
             founded_time=row[4].replace(tzinfo=timezone.utc),
         )
 
-    async def add_recruiter(self, user_id: int, nation: str, template: str, session_length: int, founded_time: datetime, channel_id: int):
+    async def add_recruiter(
+        self, user_id: DiscordId, nation: str, template: str, session_length: int, founded_time: datetime, channel_id: ChannelId
+    ):
         await self._execute(
             "INSERT INTO users (discordId, nation, recruitTemplate, sessionLength, foundedTime, "
             "channelId) VALUES (%s, %s, %s, %s, %s, (SELECT id FROM recruitment_channels WHERE "
@@ -74,7 +79,7 @@ class RecruiterRepository(DatabaseConnection):
             (user_id, nation, template, session_length, founded_time, channel_id),
         )
 
-    async def update_recruiter(self, recruiter_id: int, nation: str, template: str, session_length: int, founded_time: datetime):
+    async def update_recruiter(self, recruiter_id: UserId, nation: str, template: str, session_length: int, founded_time: datetime):
         await self._execute(
             "UPDATE users SET nation = %s, recruitTemplate = %s, sessionLength = %s, foundedTime = %s WHERE id = %s;",
             (nation, template, session_length, founded_time, recruiter_id),
