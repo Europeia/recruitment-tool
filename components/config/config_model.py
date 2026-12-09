@@ -87,26 +87,30 @@ class ConfigData:
             polling_rate=data["polling_rate"],
             period_max=data["period_max"],
             bot_token=data["bot_token"],
-            global_administrators=data["global_administrators"],
+            global_administrators=data.get("global_administrators") if data.get("global_administrators") else None,
             environment=data["environment"].lower(),
             log_level=data["log_level"].upper(),
         )
 
     def __init__(
         self,
-        db_host="",
-        db_port=0,
-        db_user="",
-        db_password="",
-        db_name="",
-        operator="",
-        polling_rate=0,
-        period_max=0,
-        bot_token="",
-        global_administrators=[],
-        environment=Environment.DEVELOPMENT,
-        log_level=LogLevel.INFO,
+        db_host: str = "",
+        db_port: int = 0,
+        db_user: str = "",
+        db_password: str = "",
+        db_name: str = "",
+        operator: str = "",
+        polling_rate: int = 0,
+        period_max: int = 0,
+        bot_token: str = "",
+        global_administrators: List[int] | None = None,
+        environment: Environment = Environment.DEVELOPMENT,
+        log_level: LogLevel = LogLevel.INFO,
     ) -> None:
+
+        if global_administrators is None:
+            global_administrators = []
+
         self._db_host = db_host
         self._db_port = db_port
         self._db_user = db_user
