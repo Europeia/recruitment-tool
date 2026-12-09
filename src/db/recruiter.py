@@ -9,6 +9,21 @@ class RecruiterRepository(DatabaseConnection):
     def __init__(self, pool: aiomysql.Pool):
         super().__init__(pool)
 
+    async def is_registered(self, discord_user_id: int) -> bool:
+        """check whether the user is registered in any recruitment channel"""
+        result = await self._fetch_all(
+            """SELECT id 
+                FROM users
+                WHERE discordId = %s;
+            """,
+            (discord_user_id,),
+        )
+
+        if not result:
+            return False
+
+        return len(result) > 0
+
     async def get_recruiter_id(self, discord_user_id: int, channel_id: int) -> int | None:
         result = await self._fetch_one(
             """SELECT users.id
