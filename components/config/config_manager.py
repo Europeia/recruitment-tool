@@ -65,7 +65,9 @@ class ConfigManager:
                 "period_max": self._data.period_max,
                 "bot_token": self._data.bot_token,
                 "global_administrators": self._data.global_administrators,
-                "environment": self._data._environment,
+                "environment": self._data.environment,
+                "log_level": self._data.log_level,
+                "cogs": self._data.cogs,
             }
 
             json.dump(data, f, cls=ObjectEncoder, indent=2, skipkeys=True)
