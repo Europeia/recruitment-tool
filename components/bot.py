@@ -5,7 +5,8 @@ import aiomysql
 import discord
 from discord.ext import commands
 
-from components.errors import LastRecruitmentTooRecent, NotRegistered, NationNotFound
+from components.config.config_manager import configInstance
+from components.errors import LastRecruitmentTooRecent, NationNotFound, NotRegistered
 from components.ns_client import NSClient
 from components.queue import QueueManager
 from components.session import SessionManager
@@ -63,10 +64,8 @@ class Bot(commands.Bot):
     async def setup_hook(self):
         self.add_view(self._recruit_view)
 
-        default_cogs = ["base", "recruit", "report", "error_handler", "session", "wrapped"]
-
         logger.info("loading cogs")
-        for cog in default_cogs:
+        for cog in configInstance.data.cogs:
             await self.load_extension(f"cogs.{cog}")
             logger.debug("loaded cog: %s", cog)
 

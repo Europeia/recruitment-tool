@@ -17,5 +17,12 @@
   "recruitment_exceptions": [],
   "global_administrators": [],
   "environment": "development",
-  "log_level": "info"
+  "log_level": "info",
+  "cogs":  [
+    "base",
+    "recruit",
+    "report",
+    "error_handler",
+    "session"
+  ]
 }

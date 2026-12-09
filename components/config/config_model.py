@@ -1,5 +1,5 @@
-from typing import Dict, List, Type, TypeVar
 from enum import StrEnum
+from typing import Dict, List, Type, TypeVar
 
 T = TypeVar("T", bound="ConfigData")
 
@@ -75,38 +75,51 @@ class ConfigData:
     def log_level(self) -> LogLevel:
         return self._log_level
 
+    @property
+    def cogs(self) -> List[str]:
+        return self._cogs
+
     @classmethod
-    def from_dict(cls: Type[T], dict: Dict) -> T:
+    def from_dict(cls: Type[T], data: Dict) -> T:
         return cls(
-            db_host=dict["db_host"],
-            db_port=dict["db_port"],
-            db_user=dict["db_user"],
-            db_password=dict["db_password"],
-            db_name=dict["db_name"],
-            operator=dict["operator"],
-            polling_rate=dict["polling_rate"],
-            period_max=dict["period_max"],
-            bot_token=dict["bot_token"],
-            global_administrators=dict["global_administrators"],
-            environment=dict["environment"].lower(),
-            log_level=dict["log_level"].upper(),
+            db_host=data["db_host"],
+            db_port=data["db_port"],
+            db_user=data["db_user"],
+            db_password=data["db_password"],
+            db_name=data["db_name"],
+            operator=data["operator"],
+            polling_rate=data["polling_rate"],
+            period_max=data["period_max"],
+            bot_token=data["bot_token"],
+            global_administrators=data.get("global_administrators") if data.get("global_administrators") else None,
+            environment=data["environment"].lower(),
+            log_level=data["log_level"].upper(),
+            cogs=data.get("cogs") if data.get("cogs") else None,
         )
 
     def __init__(
         self,
-        db_host="",
-        db_port=0,
-        db_user="",
-        db_password="",
-        db_name="",
-        operator="",
-        polling_rate=0,
-        period_max=0,
-        bot_token="",
-        global_administrators=[],
-        environment=Environment.DEVELOPMENT,
-        log_level=LogLevel.INFO,
+        db_host: str = "",
+        db_port: int = 0,
+        db_user: str = "",
+        db_password: str = "",
+        db_name: str = "",
+        operator: str = "",
+        polling_rate: int = 0,
+        period_max: int = 0,
+        bot_token: str = "",
+        global_administrators: List[int] | None = None,
+        environment: Environment = Environment.DEVELOPMENT,
+        log_level: LogLevel = LogLevel.INFO,
+        cogs: List[str] | None = None,
     ) -> None:
+
+        if global_administrators is None:
+            global_administrators = []
+
+        if cogs is None:
+            cogs = ["base"]
+
         self._db_host = db_host
         self._db_port = db_port
         self._db_user = db_user
@@ -119,3 +132,4 @@ class ConfigData:
         self._global_administrators = global_administrators
         self._environment = environment
         self._log_level = log_level
+        self._cogs = cogs
