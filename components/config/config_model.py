@@ -1,5 +1,5 @@
-from typing import Dict, List, Type, TypeVar
 from enum import StrEnum
+from typing import Dict, List, Type, TypeVar
 
 T = TypeVar("T", bound="ConfigData")
 
@@ -76,20 +76,20 @@ class ConfigData:
         return self._log_level
 
     @classmethod
-    def from_dict(cls: Type[T], dict: Dict) -> T:
+    def from_dict(cls: Type[T], data: Dict) -> T:
         return cls(
-            db_host=dict["db_host"],
-            db_port=dict["db_port"],
-            db_user=dict["db_user"],
-            db_password=dict["db_password"],
-            db_name=dict["db_name"],
-            operator=dict["operator"],
-            polling_rate=dict["polling_rate"],
-            period_max=dict["period_max"],
-            bot_token=dict["bot_token"],
-            global_administrators=dict["global_administrators"],
-            environment=dict["environment"].lower(),
-            log_level=dict["log_level"].upper(),
+            db_host=data["db_host"],
+            db_port=data["db_port"],
+            db_user=data["db_user"],
+            db_password=data["db_password"],
+            db_name=data["db_name"],
+            operator=data["operator"],
+            polling_rate=data["polling_rate"],
+            period_max=data["period_max"],
+            bot_token=data["bot_token"],
+            global_administrators=data["global_administrators"],
+            environment=data["environment"].lower(),
+            log_level=data["log_level"].upper(),
         )
 
     def __init__(
