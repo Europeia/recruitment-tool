@@ -75,6 +75,10 @@ class ConfigData:
     def log_level(self) -> LogLevel:
         return self._log_level
 
+    @property
+    def cogs(self) -> List[str]:
+        return self._cogs
+
     @classmethod
     def from_dict(cls: Type[T], data: Dict) -> T:
         return cls(
@@ -90,6 +94,7 @@ class ConfigData:
             global_administrators=data.get("global_administrators") if data.get("global_administrators") else None,
             environment=data["environment"].lower(),
             log_level=data["log_level"].upper(),
+            cogs=data.get("cogs") if data.get("cogs") else None,
         )
 
     def __init__(
@@ -106,10 +111,14 @@ class ConfigData:
         global_administrators: List[int] | None = None,
         environment: Environment = Environment.DEVELOPMENT,
         log_level: LogLevel = LogLevel.INFO,
+        cogs: List[str] | None = None,
     ) -> None:
 
         if global_administrators is None:
             global_administrators = []
+
+        if cogs is None:
+            cogs = ["base"]
 
         self._db_host = db_host
         self._db_port = db_port
@@ -123,3 +132,4 @@ class ConfigData:
         self._global_administrators = global_administrators
         self._environment = environment
         self._log_level = log_level
+        self._cogs = cogs
