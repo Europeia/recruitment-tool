@@ -10,7 +10,7 @@ from components.bot import Bot
 from components.checks import is_global_admin, is_global_admin_text
 from components.errors import ActiveSessionError, EmptyQueue, NotRegistered, WhitelistError
 from components.session import Session
-from models import ChannelId, MessageId, ServerId
+from models import ChannelId, DiscordId, MessageId, ServerId
 
 logger = logging.getLogger("main")
 
@@ -164,8 +164,9 @@ class RegisterRecruiterModal(Modal, title="Registration"):
 
         if interaction.channel_id is None:
             raise ValueError("interaction.channel_id can't be none")
+        channel_id = ChannelId(interaction.channel_id)
 
-        await self.bot.add_or_update_recruiter(interaction.user, nation, template, session_length, interaction.channel_id)
+        await self.bot.add_or_update_recruiter(interaction.user, nation, template, session_length, channel_id)
 
         await interaction.response.send_message("Registration complete!", ephemeral=True, delete_after=10)
 
@@ -238,14 +239,17 @@ class StartSessionModal(Modal, title="Start"):
         if interaction.channel_id is None:
             raise ValueError("interaction.channel_id can't be none")
 
-        recruiter = await self._bot.get_recruiter(interaction.user, interaction.channel_id)
+        channel_id = ChannelId(interaction.channel_id)
+        discord_id = DiscordId(interaction.user.id)
 
-        session = self._bot.session_manager.get_session_by_id(interaction.user.id)
+        recruiter = await self._bot.get_recruiter(interaction.user, channel_id)
+
+        session = self._bot.session_manager.get_session_by_id(discord_id)
 
         if session and session.channel_id == interaction.channel_id:
             new_session = Session(recruiter, batch_size, cooldown, shutdown_after)
 
-            self._bot.session_manager.remove_session(interaction.user.id)
+            self._bot.session_manager.remove_session(discord_id)
             self._bot.session_manager.add_session(new_session)
 
             await interaction.response.send_message("Session updated!", ephemeral=True)
@@ -276,8 +280,10 @@ class ModifyOrEndSessionView(View):
 
     @discord.ui.button(label="End Session", style=discord.ButtonStyle.danger)
     async def end(self, interaction: discord.Interaction, _button: discord.ui.Button):
+        discord_id = DiscordId(interaction.user.id)
+
         await self._disable_buttons()
-        self._bot.session_manager.remove_session(interaction.user.id)
+        self._bot.session_manager.remove_session(discord_id)
         await interaction.response.send_message("session ended!", ephemeral=True)
 
     @property
@@ -303,21 +309,27 @@ class RecruitView(View):
 
     @discord.ui.button(label="Recruit", style=discord.ButtonStyle.blurple, custom_id="recruitment_view:recruit")
     async def recruit(self, interaction: discord.Interaction, _button: discord.ui.Button):
-        if self.bot.session_manager.get_session_by_id(interaction.user.id):
+        discord_id = DiscordId(interaction.user.id)
+
+        if self.bot.session_manager.get_session_by_id(discord_id):
             raise ActiveSessionError(interaction.user)
 
         if interaction.channel_id is None:
             raise ValueError("interaction.channel_id can't be none")
 
-        embed, view, delete_after = await self.bot.create_recruitment_response(interaction.user, interaction.channel_id)
+        channel_id = ChannelId(interaction.channel_id)
+
+        embed, view, delete_after = await self.bot.create_recruitment_response(interaction.user, channel_id)
 
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True, delete_after=3 + delete_after)
 
-        await self.bot.update_status_embed(interaction.channel_id)
+        await self.bot.update_status_embed(channel_id)
 
     @discord.ui.button(label="Session", style=discord.ButtonStyle.blurple, custom_id="recruitment_view:session")
     async def session(self, interaction: discord.Interaction, _button: discord.ui.Button):
-        if self.bot.session_manager.get_session_by_id(interaction.user.id):
+        discord_id = DiscordId(interaction.user.id)
+
+        if self.bot.session_manager.get_session_by_id(discord_id):
             view = ModifyOrEndSessionView(self.bot)
 
             message = (

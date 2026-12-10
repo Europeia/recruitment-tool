@@ -101,7 +101,9 @@ class Bot(commands.Bot):
     async def create_recruitment_response(self, user: discord.User | discord.Member, channel_id: ChannelId):
         from cogs.recruit import TelegramView
 
-        session = self._session_manager.get_session_by_id(user.id)
+        discord_id = DiscordId(user.id)
+
+        session = self._session_manager.get_session_by_id(discord_id)
         if session is not None:
             recruiter = session.recruiter
         else:

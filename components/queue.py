@@ -1,4 +1,3 @@
-from components.filter import Filter
 import asyncio
 import json
 import logging
@@ -16,8 +15,10 @@ from httpx_sse import ServerSentEvent, connect_sse
 from stamina import retry
 
 from components.errors import EmptyQueue
-from models.nation import Nation
+from components.filter import Filter
+from models import ChannelId
 from models.events import Event, FoundingEvent, MoveEvent
+from models.nation import Nation
 from src.db import RecruitmentChannelRepository
 
 logger = logging.getLogger("main")
@@ -112,7 +113,7 @@ class Queue:
 class QueueManager(AbstractAsyncContextManager):
     _whitelist: List[str]
     """list of regions from which spawns will be ignored globally. moves to these regions are also purged from all queues"""
-    _queues: dict[int, Queue] = field(default_factory=dict)
+    _queues: dict[ChannelId, Queue] = field(default_factory=dict)
     _queue_lock: threading.Lock
     _nation_filter: Filter
     _filters: List[re.Pattern]
@@ -200,6 +201,8 @@ class QueueManager(AbstractAsyncContextManager):
                 logger.warning("Skipping invalid channel id in queue state: %s.", channel_id_str)
                 continue
 
+            channel_id = ChannelId(channel_id)
+
             if channel_id not in self._queues:
                 logger.info("Skipping queue state for unregistered channel %d.", channel_id)
                 continue
@@ -242,10 +245,10 @@ class QueueManager(AbstractAsyncContextManager):
             await self._recruitment_channel_repo.remove_from_global_whitelist(region)
             self._whitelist.remove(region)
 
-    def _get_channel_queue(self, channel_id: int) -> Queue:
+    def _get_channel_queue(self, channel_id: ChannelId) -> Queue:
         return self._queues[channel_id]
 
-    async def add_to_channel_whitelist(self, channel_id: int, region: str):
+    async def add_to_channel_whitelist(self, channel_id: ChannelId, region: str):
         region = region.strip().lower().replace(" ", "_")
 
         if region in self._whitelist:
@@ -257,7 +260,7 @@ class QueueManager(AbstractAsyncContextManager):
         await self._recruitment_channel_repo.add_to_channel_whitelist(channel_id, region)
         self._get_channel_queue(channel_id).whitelist.append(region)
 
-    async def remove_from_channel_whitelist(self, channel_id: int, region: str):
+    async def remove_from_channel_whitelist(self, channel_id: ChannelId, region: str):
         region = region.strip().lower().replace(" ", "_")
 
         if region not in self._get_channel_queue(channel_id).whitelist:
@@ -266,7 +269,7 @@ class QueueManager(AbstractAsyncContextManager):
         await self._recruitment_channel_repo.remove_from_channel_whitelist(channel_id, region)
         self._get_channel_queue(channel_id).whitelist.remove(region)
 
-    def list_whitelist(self, channel_id: int):
+    def list_whitelist(self, channel_id: ChannelId):
         return self._whitelist, self._get_channel_queue(channel_id).whitelist
 
     async def add_global_filter(self, pattern: str):
@@ -309,27 +312,27 @@ class QueueManager(AbstractAsyncContextManager):
         with self._filter_lock:
             return [f.pattern for f in self._filters if f.search(nation)]
 
-    def channel(self, channel_id: int) -> Queue:
+    def channel(self, channel_id: ChannelId) -> Queue:
         with self._queue_lock:
             return self._queues[channel_id]
 
-    def has_channel(self, channel_id: int) -> bool:
+    def has_channel(self, channel_id: ChannelId) -> bool:
         with self._queue_lock:
             return channel_id in self._queues
 
-    def add_channel(self, channel_id: int, regions: List[str]):
+    def add_channel(self, channel_id: ChannelId, regions: List[str]):
         with self._queue_lock:
             self._queues[channel_id] = Queue(whitelist=regions)
 
-    def remove_channel(self, channel_id: int) -> bool:
+    def remove_channel(self, channel_id: ChannelId) -> bool:
         with self._queue_lock:
             return self._queues.pop(channel_id, None) is not None
 
-    def get_nations(self, channel_id: int, return_count: int = 8) -> List[str]:
+    def get_nations(self, channel_id: ChannelId, return_count: int = 8) -> List[str]:
         with self._queue_lock:
             return self._queues[channel_id].get_nations(return_count)
 
-    def get_nation_count(self, channel_id: int) -> int:
+    def get_nation_count(self, channel_id: ChannelId) -> int:
         with self._queue_lock:
             return self._queues[channel_id].get_nation_count()
 

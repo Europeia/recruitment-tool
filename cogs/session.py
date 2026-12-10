@@ -8,6 +8,7 @@ from discord.ui import View
 
 from components.bot import Bot
 from components.session import Session
+from models import ChannelId, DiscordId
 
 logger = logging.getLogger("main")
 
@@ -16,8 +17,8 @@ class SessionRecruitView(View):
     def __init__(self, bot: Bot, user_id: int, recruitment_channel_id: int, timeout: int = 60):
         super().__init__(timeout=timeout)
         self._bot = bot
-        self._user_id = user_id
-        self._recruitment_channel_id = recruitment_channel_id
+        self._user_id = DiscordId(user_id)
+        self._recruitment_channel_id = ChannelId(recruitment_channel_id)
         self.message: discord.Message = None
 
     @discord.ui.button(label="Recruit", style=discord.ButtonStyle.blurple)
@@ -47,14 +48,14 @@ class SessionKeepAliveView(View):
     def __init__(self, bot: Bot, user_id: int, timeout: int = 60) -> None:
         super().__init__(timeout=timeout)
         self._bot = bot
-        self._user_id = user_id
+        self._user_id = DiscordId(user_id)
         self.message: discord.Message = None
 
     @discord.ui.button(label="Keep Alive", style=discord.ButtonStyle.blurple)
     async def keep_alive(self, interaction: discord.Interaction, _button: discord.ui.Button):
         await self._disable_buttons()
 
-        session = self._bot.session_manager.get_session_by_id(interaction.user.id)
+        session = self._bot.session_manager.get_session_by_id(self._user_id)
 
         if not session:
             logger.warning("session keep alive: can't find session with id %d", interaction.user.id)
@@ -87,7 +88,7 @@ class SessionCog(commands.Cog):
         self._bot = bot
         self._channels: list[int] = []
         """list of channels in which a session has been triggered during this loop; if multiple sessions are active in one channel, they don't all need to be pinged for the same nation at the same time"""
-        self._users: dict[int, discord.User] = dict()
+        self._users: dict[DiscordId, discord.User] = dict()
 
     @tasks.loop(seconds=15)
     async def _run(self):
@@ -127,7 +128,7 @@ class SessionCog(commands.Cog):
     async def cog_unload(self):
         self._run.stop()
 
-    async def _get_user(self, user_id: int) -> discord.User | None:
+    async def _get_user(self, user_id: DiscordId) -> discord.User | None:
         if user_id in self._users:
             return self._users[user_id]
 
