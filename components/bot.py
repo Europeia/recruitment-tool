@@ -5,10 +5,11 @@ import aiomysql
 import discord
 from discord.ext import commands
 
-from components.errors import LastRecruitmentTooRecent, NotRegistered, NationNotFound
+from components.errors import LastRecruitmentTooRecent, NationNotFound, NotRegistered
 from components.ns_client import NSClient
 from components.queue import QueueManager
 from components.session import SessionManager
+from models import ChannelId, DiscordId
 from src.db import RecruiterRepository, RecruitmentChannelRepository, ReportRepository, WrappedRepository
 
 logger = logging.getLogger("main")
@@ -71,29 +72,33 @@ class Bot(commands.Bot):
             logger.debug("loaded cog: %s", cog)
 
     async def add_or_update_recruiter(
-        self, user: discord.User | discord.Member, nation: str, template: str, session_length: int, channel_id: int
+        self, user: discord.User | discord.Member, nation: str, template: str, session_length: int, channel_id: ChannelId
     ):
         try:
             founded_time = datetime.fromtimestamp(int((await self._ns.get(nation=nation, q="foundedtime")).find("FOUNDEDTIME").text))
         except AttributeError, ValueError:
             raise NationNotFound(user, nation)
 
-        recruiter_id = await self._recruiter_repo.get_recruiter_id(user.id, channel_id)
+        discord_id = DiscordId(user.id)
+
+        recruiter_id = await self._recruiter_repo.get_recruiter_id(discord_id, channel_id)
 
         if recruiter_id:
             await self._recruiter_repo.update_recruiter(recruiter_id, nation, template, session_length, founded_time)
         else:
-            await self._recruiter_repo.add_recruiter(user.id, nation, template, session_length, founded_time, channel_id)
+            await self._recruiter_repo.add_recruiter(discord_id, nation, template, session_length, founded_time, channel_id)
 
-    async def get_recruiter(self, user: discord.User | discord.Member, channel_id: int):
-        recruiter = await self._recruiter_repo.get_recruiter(user.id, channel_id)
+    async def get_recruiter(self, user: discord.User | discord.Member, channel_id: ChannelId):
+        discord_id = DiscordId(user.id)
+
+        recruiter = await self._recruiter_repo.get_recruiter(discord_id, channel_id)
 
         if not recruiter:
             raise NotRegistered(user)
 
         return recruiter
 
-    async def create_recruitment_response(self, user: discord.User | discord.Member, channel_id: int):
+    async def create_recruitment_response(self, user: discord.User | discord.Member, channel_id: ChannelId):
         from cogs.recruit import TelegramView
 
         session = self._session_manager.get_session_by_id(user.id)
@@ -133,43 +138,43 @@ class Bot(commands.Bot):
 
         return embed, view, cooldown
 
-    async def resolve_channel(self, id: int) -> discord.TextChannel | discord.Thread | None:
-        channel = self.get_channel(id)
+    async def resolve_channel(self, channel_id: ChannelId) -> discord.TextChannel | discord.Thread | None:
+        channel = self.get_channel(channel_id)
 
         if channel:
             if not isinstance(channel, (discord.TextChannel, discord.Thread)):
-                logger.warning("unexpected type for channel %d: %s", id, type(channel))
+                logger.warning("unexpected type for channel %d: %s", channel_id, type(channel))
                 return None
 
             return channel
 
         try:
-            channel = await self.fetch_channel(id)
+            channel = await self.fetch_channel(channel_id)
         except Exception:
-            logger.warning("unable to retrieve channel %d", id)
+            logger.warning("unable to retrieve channel %d", channel_id)
         else:
             if not isinstance(channel, (discord.TextChannel, discord.Thread)):
-                logger.warning("unexpected type for channel %d: %s", id, type(channel))
+                logger.warning("unexpected type for channel %d: %s", channel_id, type(channel))
                 return None
 
             return channel
 
         return None
 
-    async def resolve_user(self, id: int) -> discord.User | None:
-        user = self.get_user(id)
+    async def resolve_user(self, user_id: DiscordId) -> discord.User | None:
+        user = self.get_user(user_id)
 
         if user:
             return user
 
-        user = await self.fetch_user(id)
+        user = await self.fetch_user(user_id)
 
         if user:
             return user
 
         return None
 
-    async def update_status_embed(self, channel_id: int):
+    async def update_status_embed(self, channel_id: ChannelId):
         logger.debug("updating status embed for channel %d", channel_id)
 
         embed = discord.Embed(title="Recruitment Queue")
