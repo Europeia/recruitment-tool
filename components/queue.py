@@ -17,7 +17,7 @@ from stamina import retry
 from components.errors import EmptyQueue
 from components.filter import Filter
 from models import ChannelId
-from models.events import Event, FoundingEvent, MoveEvent
+from models.event import Event, FoundingEvent, MoveEvent
 from models.nation import Nation
 from src.db import RecruitmentChannelRepository
 
