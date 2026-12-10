@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from components.recruiter import Recruiter
+from models import ChannelId, DiscordId
 
 
 class Session:
@@ -31,11 +32,11 @@ class Session:
         self._last_ping = dt
 
     @property
-    def recruiter_id(self) -> int:
+    def recruiter_id(self) -> DiscordId:
         return self._recruiter.discord_id
 
     @property
-    def channel_id(self) -> int:
+    def channel_id(self) -> ChannelId:
         return self._recruiter.channel_id
 
     @property
@@ -74,14 +75,14 @@ class SessionManager:
     def __iter__(self):
         return iter(self._sessions)
 
-    def get_session_by_id(self, discord_id: int) -> Session | None:
+    def get_session_by_id(self, discord_id: DiscordId) -> Session | None:
         for session in self._sessions:
             if session.recruiter_id == discord_id:
                 return session
 
         return None
 
-    def get_sessions_by_channel_id(self, channel_id: int) -> list[Session]:
+    def get_sessions_by_channel_id(self, channel_id: ChannelId) -> list[Session]:
         return [session for session in self._sessions if session.channel_id == channel_id]
 
     def add_session(self, session: Session) -> int | None:
@@ -92,7 +93,7 @@ class SessionManager:
 
         return None
 
-    def remove_session(self, discord_id: int) -> Session | None:
+    def remove_session(self, discord_id: DiscordId) -> Session | None:
         for session in self._sessions:
             if session.recruiter_id == discord_id:
                 self._sessions.remove(session)

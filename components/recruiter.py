@@ -1,14 +1,16 @@
 from datetime import datetime, timedelta, timezone
 
+from models import ChannelId, DiscordId, UserId
+
 
 class Recruiter:
     def __init__(
         self,
-        dbid: int,
+        dbid: UserId,
         nation: str,
         template: str,
-        discord_id: int,
-        channel_id: int,
+        discord_id: DiscordId,
+        channel_id: ChannelId,
         last_recruitment_at: datetime | None,
         founded_time: datetime,
     ):
