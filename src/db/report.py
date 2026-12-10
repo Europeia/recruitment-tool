@@ -4,7 +4,7 @@ from typing import List
 import aiomysql
 
 from models import ChannelId
-from models.db import RecruitmentStats, Streak
+from models.report import RecruitmentStats, Streak
 
 from .model import DatabaseConnection
 
