@@ -8,8 +8,9 @@ from discord.ui import Modal, View
 from cogs.report import ReportModal
 from components.bot import Bot
 from components.checks import is_global_admin, is_global_admin_text
-from components.errors import ActiveSessionError, WhitelistError, EmptyQueue, NotRegistered
+from components.errors import ActiveSessionError, EmptyQueue, NotRegistered, WhitelistError
 from components.session import Session
+from models import ChannelId, MessageId, ServerId
 
 logger = logging.getLogger("main")
 
@@ -36,7 +37,7 @@ class RegisterRecruitmentChannelModal(Modal, title="Register Recruitment Channel
 
         return channel
 
-    async def _retrieve_recruitment_message(self, channel_id: int) -> discord.Message | None:
+    async def _retrieve_recruitment_message(self, channel_id: ChannelId) -> discord.Message | None:
         channel = await self.bot.resolve_channel(channel_id)
 
         if not channel:
@@ -58,32 +59,40 @@ class RegisterRecruitmentChannelModal(Modal, title="Register Recruitment Channel
         return message
 
     async def _reactivate_recruitment_channel(self, channel: discord.TextChannel | discord.Thread) -> str:
-        # check if channel is registered but not loaded
-        if not self.bot.queue_manager.has_channel(channel.id):
-            channel_whitelist = await self.bot.recruitment_channel_repo.get_channel_whitelist(channel.id)
+        channel_id = ChannelId(channel.id)
 
-            self.bot.queue_manager.add_channel(channel.id, channel_whitelist)
+        # check if channel is registered but not loaded
+        if not self.bot.queue_manager.has_channel(channel_id):
+            channel_whitelist = await self.bot.recruitment_channel_repo.get_channel_whitelist(channel_id)
+
+            self.bot.queue_manager.add_channel(channel_id, channel_whitelist)
 
         # try to use old recruitment message
-        message = await self._retrieve_recruitment_message(channel.id)
+        message = await self._retrieve_recruitment_message(channel_id)
 
         if not message:
             message = await channel.send(view=RecruitView(self.bot))
 
-        await self.bot.recruitment_channel_repo.update_recruitment_message_id(channel.id, message.id)
+        message_id = MessageId(message.id)
 
-        await self.bot.recruitment_channel_repo.enable(channel.id)
+        await self.bot.recruitment_channel_repo.update_recruitment_message_id(channel_id, message_id)
+
+        await self.bot.recruitment_channel_repo.enable(channel_id)
 
         return "Reregistered channel"
 
     async def _register_recruitment_channel(self, channel: discord.TextChannel | discord.Thread, region: str) -> str:
         recruitment_message = await channel.send(view=RecruitView(self.bot))
 
-        try:
-            await self.bot.recruitment_channel_repo.register(channel.guild.id, channel.id, recruitment_message.id)
-            await self.bot.recruitment_channel_repo.add_region_to_whitelist(channel.id, region)
+        server_id = ServerId(channel.guild.id)
+        channel_id = ChannelId(channel.id)
+        message_id = MessageId(recruitment_message.id)
 
-            self.bot.queue_manager.add_channel(channel.id, [region])
+        try:
+            await self.bot.recruitment_channel_repo.register(server_id, channel_id, message_id)
+            await self.bot.recruitment_channel_repo.add_region_to_whitelist(channel_id, region)
+
+            self.bot.queue_manager.add_channel(channel_id, [region])
         except Exception as e:
             await recruitment_message.delete()
             raise e
@@ -100,9 +109,11 @@ class RegisterRecruitmentChannelModal(Modal, title="Register Recruitment Channel
         if not channel:
             raise ValueError("command must be run in a text channel or thread")
 
+        channel_id = ChannelId(channel.id)
+
         region = self.region.component.value.strip().lower().replace(" ", "_")
 
-        is_registered = await self.bot.recruitment_channel_repo.is_registered(channel.id)
+        is_registered = await self.bot.recruitment_channel_repo.is_registered(channel_id)
 
         if not is_registered:
             message = await self._register_recruitment_channel(channel, region)
@@ -382,7 +393,9 @@ class RecruitmentCog(commands.Cog):
         if not guild:
             raise app_commands.AppCommandError("command must be run in a server")
 
-        if not await self.bot.recruitment_channel_repo.allow_server_registration(guild.id):
+        server_id = ServerId(guild.id)
+
+        if not await self.bot.recruitment_channel_repo.allow_server_registration(server_id):
             raise WhitelistError(interaction.user, guild)
 
         await interaction.response.send_modal(RegisterRecruitmentChannelModal(self.bot))
@@ -397,7 +410,9 @@ class RecruitmentCog(commands.Cog):
         if not interaction.channel_id:
             raise app_commands.AppCommandError("command must be run in a channel")
 
-        await self.bot.queue_manager.add_to_channel_whitelist(interaction.channel_id, region)
+        channel_id = ChannelId(interaction.channel_id)
+
+        await self.bot.queue_manager.add_to_channel_whitelist(channel_id, region)
 
         await interaction.response.send_message(f"region: {region} added to whitelist", ephemeral=True)
 
@@ -407,7 +422,9 @@ class RecruitmentCog(commands.Cog):
         if not interaction.channel_id:
             raise app_commands.AppCommandError("command must be run in a channel")
 
-        await self.bot.queue_manager.remove_from_channel_whitelist(interaction.channel_id, region)
+        channel_id = ChannelId(interaction.channel_id)
+
+        await self.bot.queue_manager.remove_from_channel_whitelist(channel_id, region)
 
         await interaction.response.send_message(f"region: {region} removed from whitelist", ephemeral=True)
 
@@ -417,7 +434,9 @@ class RecruitmentCog(commands.Cog):
         if not interaction.channel_id:
             raise app_commands.AppCommandError("command must be run in a channel")
 
-        global_whitelist, local_whitelist = map("\n".join, self.bot.queue_manager.list_whitelist(interaction.channel_id))
+        channel_id = ChannelId(interaction.channel_id)
+
+        global_whitelist, local_whitelist = map("\n".join, self.bot.queue_manager.list_whitelist(channel_id))
 
         await interaction.response.send_message(
             f"""**Global**\n```{global_whitelist}```\n**Local**\n```{local_whitelist}```""", ephemeral=True
@@ -476,6 +495,8 @@ class RecruitmentCog(commands.Cog):
     @commands.command(name="disable", description="Disable a recruitment channel by ID")
     @commands.check(is_global_admin_text)
     async def disable(self, ctx: commands.Context, channel_id: int):
+        channel_id = ChannelId(channel_id)
+
         message_id = await self.bot.recruitment_channel_repo.disable(channel_id)
 
         if message_id is None:
