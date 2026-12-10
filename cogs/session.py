@@ -19,7 +19,7 @@ class SessionRecruitView(View):
         self._bot = bot
         self._user_id = DiscordId(user_id)
         self._recruitment_channel_id = ChannelId(recruitment_channel_id)
-        self.message: discord.Message = None
+        self.message: discord.Message | None = None
 
     @discord.ui.button(label="Recruit", style=discord.ButtonStyle.blurple)
     async def recruit(self, interaction: discord.Interaction, _button: discord.ui.Button):
@@ -37,7 +37,8 @@ class SessionRecruitView(View):
         self.recruit.disabled = True
         self.end_session.disabled = True
 
-        await self.message.edit(view=self)
+        if self.message:
+            await self.message.edit(view=self)
 
     async def on_error(self, interaction: Interaction, error: Exception, _item: discord.ui.Item) -> None:
         logger.error("%s", error)
@@ -49,7 +50,7 @@ class SessionKeepAliveView(View):
         super().__init__(timeout=timeout)
         self._bot = bot
         self._user_id = DiscordId(user_id)
-        self.message: discord.Message = None
+        self.message: discord.Message | None = None
 
     @discord.ui.button(label="Keep Alive", style=discord.ButtonStyle.blurple)
     async def keep_alive(self, interaction: discord.Interaction, _button: discord.ui.Button):
@@ -76,7 +77,8 @@ class SessionKeepAliveView(View):
         self.keep_alive.disabled = True
         self.end_session.disabled = True
 
-        await self.message.edit(view=self)
+        if self.message:
+            await self.message.edit(view=self)
 
     async def on_error(self, interaction: Interaction, error: Exception, _item: discord.ui.Item) -> None:
         logger.error("%s", error)
