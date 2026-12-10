@@ -6,6 +6,7 @@ from discord.ext import commands
 from discord.ui import Modal
 
 from components.bot import Bot
+from models import ChannelId
 
 logger = logging.getLogger("main")
 
@@ -56,6 +57,8 @@ class ReportModal(Modal, title="Recruitment Report"):
             logger.warning("report: channel_id is None")
             await interaction.response.send_message("recruitment channel id can't be None")
             return
+
+        channel_id = ChannelId(channel_id)
 
         if report_type == "streaks":
             result = await self.bot.report_repo.get_streaks(start_time, end_time, channel_id)

@@ -1,19 +1,20 @@
 import asyncio
-import discord
 import io
-import jinja2
 import tempfile
-
 from bisect import bisect_right
 from collections import Counter
 from datetime import date
-from discord.ext import commands
-from discord import app_commands
 from pathlib import Path
+
+import discord
+import jinja2
+from discord import app_commands
+from discord.ext import commands
 from playwright.async_api import async_playwright
 
 from components.bot import Bot
 from components.errors import NotRegistered
+from models import DiscordId
 
 _BASE_PATH = Path(__file__).parent.parent.resolve()
 _FONT_DIR = (_BASE_PATH / "fonts").resolve().as_uri()
@@ -67,7 +68,7 @@ _ZODIACS = [
 
 _ZODIAC_STARTS = [start for start, _ in _ZODIACS]
 
-_SINCLUDA_DISCORD_ID = 860357098995187713
+_SINCLUDA_DISCORD_ID = DiscordId(860357098995187713)
 
 
 class WrappedCog(commands.Cog):
@@ -150,7 +151,7 @@ class WrappedCog(commands.Cog):
 
         return sorted_streaks[0] < 180 and sum(1 for i in streaks if i > 30) > 3
 
-    async def _check_rising_star_eligibility(self, user_id: int, recruitment_count: int | None) -> bool:
+    async def _check_rising_star_eligibility(self, user_id: DiscordId, recruitment_count: int | None) -> bool:
         if not recruitment_count:
             return False
 
@@ -248,7 +249,7 @@ class WrappedCog(commands.Cog):
 
     async def _get_title(
         self,
-        user_id: int,
+        user_id: DiscordId,
         recruitment_count: int | None,
         recruitment_by_day: dict[str, int] | None,
         all_streaks: list[int] | None,
@@ -317,7 +318,7 @@ class WrappedCog(commands.Cog):
     async def wrapped(self, interaction: discord.Interaction):
         await interaction.response.defer(thinking=True)
 
-        user_id = interaction.user.id
+        user_id = DiscordId(interaction.user.id)
 
         if not await self._bot.recruiter_repo.is_registered(user_id):
             raise NotRegistered(interaction.user)
