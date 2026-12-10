@@ -275,11 +275,11 @@ class ModifyOrEndSessionView(View):
         self._message = None
 
     @discord.ui.button(label="Modify Session", style=discord.ButtonStyle.blurple)
-    async def modify(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def modify(self: ModifyOrEndSessionView, interaction: discord.Interaction, _button: discord.ui.Button):
         await interaction.response.send_modal(StartSessionModal(self._bot))
 
     @discord.ui.button(label="End Session", style=discord.ButtonStyle.danger)
-    async def end(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def end(self: ModifyOrEndSessionView, interaction: discord.Interaction, _button: discord.ui.Button):
         discord_id = DiscordId(interaction.user.id)
 
         await self._disable_buttons()
@@ -308,7 +308,7 @@ class RecruitView(View):
         self.bot = bot
 
     @discord.ui.button(label="Recruit", style=discord.ButtonStyle.blurple, custom_id="recruitment_view:recruit")
-    async def recruit(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def recruit(self: RecruitView, interaction: discord.Interaction, _button: discord.ui.Button):
         discord_id = DiscordId(interaction.user.id)
 
         if self.bot.session_manager.get_session_by_id(discord_id):
@@ -326,7 +326,7 @@ class RecruitView(View):
         await self.bot.update_status_embed(channel_id)
 
     @discord.ui.button(label="Session", style=discord.ButtonStyle.blurple, custom_id="recruitment_view:session")
-    async def session(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def session(self: RecruitView, interaction: discord.Interaction, _button: discord.ui.Button):
         discord_id = DiscordId(interaction.user.id)
 
         if self.bot.session_manager.get_session_by_id(discord_id):
@@ -347,11 +347,11 @@ class RecruitView(View):
         await interaction.response.send_modal(StartSessionModal(self.bot))
 
     @discord.ui.button(label="Register", style=discord.ButtonStyle.blurple, custom_id="recruitment_view:register")
-    async def register(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def register(self: RecruitView, interaction: discord.Interaction, _button: discord.ui.Button):
         await interaction.response.send_modal(RegisterRecruiterModal(self.bot))
 
     @discord.ui.button(label="Report", style=discord.ButtonStyle.blurple, custom_id="recruitment_view:report")
-    async def report(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def report(self: RecruitView, interaction: discord.Interaction, _button: discord.ui.Button):
         await interaction.response.send_modal(ReportModal(self.bot))
 
     async def on_error(self, interaction: discord.Interaction, error: Exception, _item: discord.ui.Item):

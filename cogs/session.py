@@ -22,13 +22,13 @@ class SessionRecruitView(View):
         self.message: discord.Message | None = None
 
     @discord.ui.button(label="Recruit", style=discord.ButtonStyle.blurple)
-    async def recruit(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def recruit(self: SessionRecruitView, interaction: discord.Interaction, _button: discord.ui.Button):
         await self._disable_buttons()
         embed, view, delete_after = await self._bot.create_recruitment_response(interaction.user, self._recruitment_channel_id)
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True, delete_after=3 + delete_after)
 
     @discord.ui.button(label="End Session", style=discord.ButtonStyle.danger)
-    async def end_session(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def end_session(self: SessionRecruitView, interaction: discord.Interaction, _button: discord.ui.Button):
         await self._disable_buttons()
         self._bot.session_manager.remove_session(self._user_id)
         await interaction.response.send_message("session ended!", ephemeral=True)
@@ -53,7 +53,7 @@ class SessionKeepAliveView(View):
         self.message: discord.Message | None = None
 
     @discord.ui.button(label="Keep Alive", style=discord.ButtonStyle.blurple)
-    async def keep_alive(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def keep_alive(self: SessionKeepAliveView, interaction: discord.Interaction, _button: discord.ui.Button):
         await self._disable_buttons()
 
         session = self._bot.session_manager.get_session_by_id(self._user_id)
@@ -68,7 +68,7 @@ class SessionKeepAliveView(View):
         await interaction.response.send_message("activity confirmed, session continuing!", ephemeral=True)
 
     @discord.ui.button(label="End Session", style=discord.ButtonStyle.danger)
-    async def end_session(self, interaction: discord.Interaction, _button: discord.ui.Button):
+    async def end_session(self: SessionKeepAliveView, interaction: discord.Interaction, _button: discord.ui.Button):
         await self._disable_buttons()
         self._bot.session_manager.remove_session(self._user_id)
         await interaction.response.send_message("session ended!", ephemeral=True)
