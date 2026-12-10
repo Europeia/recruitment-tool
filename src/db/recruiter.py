@@ -27,7 +27,7 @@ class RecruiterRepository(DatabaseConnection):
 
         return len(result) > 0
 
-    async def get_recruiter_id(self, discord_user_id: DiscordId, channel_id: ChannelId) -> int | None:
+    async def get_recruiter_id(self, discord_user_id: DiscordId, channel_id: ChannelId) -> UserId | None:
         result = await self._fetch_one(
             """SELECT users.id
                    FROM users
